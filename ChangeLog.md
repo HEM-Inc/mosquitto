@@ -17,6 +17,9 @@ For build level release notes see [https://github.com/mtconnect/cppagent/](https
 
 ## [Unreleased] 
 
+### Changed
+- Docker Hub `mosquitto:2.1` and `latest` move only when the release is the highest in that minor or overall (`.github/scripts/release_tags.sh`, the same rule as the adapter). Before, every tag matching `*.*.*` moved them: a pre-release such as `2.1.3-rc.1` or an out-of-order `2.1.1` after `2.1.2` would have replaced the image on every saw, since MTConnect-SmartSaw pins `mosquitto:2.1` and Watchtower follows it. A hotfix to an older minor (`2.0.23`) now moves only its own minor tag. Each release still gets its `X.Y.Z` tag; there is no major (`X`) tag.
+
 ## [2.0.23] 2026/12/09 - Max Harris
 ### Changed
 - Pinned the base image to `eclipse-mosquitto:2.0.23-openssl` instead of the floating `openssl` tag, so the recorded version matches the built version. Upstream publishes no 2.1.x `openssl` image; the `openssl` tag tracks the 2.0 series.
