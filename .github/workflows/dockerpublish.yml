@@ -24,27 +24,38 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # release_tags.sh needs every release tag
       -
         name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
       -
         name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       -
         name: Login to DockerHub
-        uses: docker/login-action@v3 
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - 
-        name: create version
+      -
+        name: Image tags
+        id: tags
+        env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/mosquitto
         run: |
-          echo "VERSION=$(echo ${{ github.ref_name }})" >> $GITHUB_ENV
-          echo "MAJOR_VERSION=$(echo ${{ github.ref_name }} | sed -E 's/^([0-9]+)\.([0-9]+)\..+/\1.\2/')" >> $GITHUB_ENV
+          # X.Y.Z, plus X.Y and latest where this is the highest release
+          tags=$(git tag -l | .github/scripts/release_tags.sh "${GITHUB_REF_NAME}")
+          echo "$tags"
+          {
+            echo "tags<<EOF"
+            for t in $tags; do echo "$REPO:$t"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       -
         name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -54,10 +65,7 @@ jobs:
             ODS_PASSWD=${{ secrets.ODS_PASSWD }}
             ODS_USERNAME=${{ secrets.ODS_USERNAME }}
           # docker hub user/repo:tag
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/mosquitto:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/mosquitto:${{ env.VERSION }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/mosquitto:${{ env.MAJOR_VERSION }}
+          tags: ${{ steps.tags.outputs.tags }}
           # push to docker hub
           push: true
 

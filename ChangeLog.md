@@ -17,9 +17,48 @@ For build level release notes see [https://github.com/mtconnect/cppagent/](https
 
 ## [Unreleased] 
 
+## [2.1.4] 2026/12/09 - Max Harris
+### Changed
+- Base image is `eclipse-mosquitto:2.1.4-alpine`, the first HEMSaw image with a 2.1 broker (2.1.2 was built on the 2.0 series). Upstream publishes 2.1.x only as `-alpine`, which uses the same Alpine base as the `2.0-openssl` image and is built with OpenSSL 3. The 2.0 line continues on the `release/2.0` branch (2.0.23).
+- Docker Hub `mosquitto:2.1` and `latest` move only when the release is the highest in that minor or overall (`.github/scripts/release_tags.sh`, the same rule as the adapter). Before, every tag matching `*.*.*` moved them: a pre-release such as `2.1.3-rc.1` or an out-of-order `2.1.1` after `2.1.2` would have replaced the image on every saw, since MTConnect-SmartSaw pins `mosquitto:2.1` and Watchtower follows it. A hotfix to an older minor (`2.0.23`) now moves only its own minor tag. Each release still gets its `X.Y.Z` tag; there is no major (`X`) tag.
+- Broker 2.1.3 (security release) and 2.1.4, from upstream:
+    - Fix out-of-bounds memory access and possible remote code execution in the built-in websockets handling. SmartSaw configs use no websockets listener.
+    - Fix authentication bypass when password hash functions fail with OpenSSL 4.0 FIPS.
+    - Fix a dynamic security crash after a deleted role is referenced, and a `mosquitto_ctrl` crash against a malicious broker.
+    - 2.1.4: fix legacy sha512 passwords always being rejected (a 2.1.3 regression).
+- Broker 2.1 behaviour that affects SmartSaw `mosquitto.conf` and `mosq_bridge.conf`:
+    - `password_file` and `acl_file` still work but are deprecated in favour of the `password-file` and `acl-file` plugins; they will be removed in 3.0.
+    - An invalid password or ACL file now makes the broker quit when the configuration is reloaded.
+    - `max_packet_size` now defaults to 2,000,000 bytes.
+
+## [2.0.23] 2026/12/09 - Max Harris
+### Changed
+- Pinned the base image to `eclipse-mosquitto:2.0.23-openssl` instead of the floating `openssl` tag, so the recorded version matches the built version. Upstream publishes no 2.1.x `openssl` image; the `openssl` tag tracks the 2.0 series.
+- Broker:
+    - Fix handling of disconnected sessions for `per_listener_settings true`.
+    - Check return values of openssl `*_get_ex_data()` and `*_set_ex_data()` to prevent a possible crash. Closes #3389.
+    - Check return value of openssl `ASN1_string_[get0_]data()` functions for NULL, preventing a crash on incorrect certificate handling. Closes #3390.
+    - Fix potential crash on startup if a malicious/corrupt persistence file from mosquitto 1.5 or earlier is loaded. Closes #3439.
+    - Limit auto_id_prefix to 50 characters. Closes #3440.
+    - Fix max_connections not being honoured on websockets listeners. Closes #3455.
+    - Fix outgoing maximum-packet-size limit check. Closes #3503.
+    - Fix creation of log and runtime directories in systemd unit files. Closes #3344.
+    - Fix will messages being incorrectly delayed if a client set session-expiry-interval=0 when using will-delay-interval>0. Closes #3505.
+- Library:
+    - Fix mosquitto_loop_start() leaving the mosq struct in an invalid state if thread creation fails. Closes #3496.
+    - Reject payloads>65535 bytes in mosquitto_will_set().
+
+### Security
+- Fix case where use of a specific will delay interval could cause all delayed wills to be suppressed.
+- Fix potential authentication bypass due to not checking failing password hash functions for OpenSSL 4.0 when using the FIPS module and where the passwords were <8 characters long.
+- Fix potential crash in the dynamic security plugin if createClient/modifyClient/createGroup/modifyGroup was called with a role array, a role in that array was later deleted, and a further dynsec change was made without restarting the broker.
+- Fix crashes in mosquitto_ctrl if connecting to a malicious broker.
+- Fix libmosquitto not rejecting Will payloads>65535. Larger payloads would result in <65535 bytes of uninitialised heap memory being transmitted.
+
 ## [2.1.2] 2026/05/04 - Max Harris
 ### Changed
-- 2.1.0 and two patches have been released. 
+- 2.1.0 and two patches have been released upstream. 
+- Note (2026/12/09): this repo's image did not move to 2.1.x. The `eclipse-mosquitto:openssl` base tag stayed on the 2.0 series (2.0.22 at the time of this entry). The deprecations below are recorded ahead of an eventual move to 2.1/3.0.
 
 ### Deprecated
 - The acl_file option is deprecated in favour of the acl-file plugin, which is the same code but moved into a plugin. The acl_file option will be removed in 3.0. 
