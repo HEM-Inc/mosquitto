@@ -2,7 +2,9 @@
 ### Latest Approved Mosquitto Instance
 
 # ---- Mosquitto Instance ----
-FROM eclipse-mosquitto:2.0.23-openssl AS mosquitto
+# Upstream publishes 2.1.x only as -alpine (same Alpine base as 2.0-openssl, built with
+# OpenSSL 3); the -openssl tags stay on the 2.0 series, which release/2.0 builds from.
+FROM eclipse-mosquitto:2.1.4-alpine AS mosquitto
 
 # RUN --mount=type=secret,id=mtc_password mosquitto_passwd -c -b /mosquitto/data/passwd mtconnect $(cat /run/secrets/mtc_password)
 RUN --mount=type=secret,id=MTC_PASSWD,target=/run/secrets/MTC_PASSWD \

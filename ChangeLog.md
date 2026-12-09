@@ -17,8 +17,19 @@ For build level release notes see [https://github.com/mtconnect/cppagent/](https
 
 ## [Unreleased] 
 
+## [2.1.4] 2026/12/09 - Max Harris
 ### Changed
+- Base image is `eclipse-mosquitto:2.1.4-alpine`, the first HEMSaw image with a 2.1 broker (2.1.2 was built on the 2.0 series). Upstream publishes 2.1.x only as `-alpine`, which uses the same Alpine base as the `2.0-openssl` image and is built with OpenSSL 3. The 2.0 line continues on the `release/2.0` branch (2.0.23).
 - Docker Hub `mosquitto:2.1` and `latest` move only when the release is the highest in that minor or overall (`.github/scripts/release_tags.sh`, the same rule as the adapter). Before, every tag matching `*.*.*` moved them: a pre-release such as `2.1.3-rc.1` or an out-of-order `2.1.1` after `2.1.2` would have replaced the image on every saw, since MTConnect-SmartSaw pins `mosquitto:2.1` and Watchtower follows it. A hotfix to an older minor (`2.0.23`) now moves only its own minor tag. Each release still gets its `X.Y.Z` tag; there is no major (`X`) tag.
+- Broker 2.1.3 (security release) and 2.1.4, from upstream:
+    - Fix out-of-bounds memory access and possible remote code execution in the built-in websockets handling. SmartSaw configs use no websockets listener.
+    - Fix authentication bypass when password hash functions fail with OpenSSL 4.0 FIPS.
+    - Fix a dynamic security crash after a deleted role is referenced, and a `mosquitto_ctrl` crash against a malicious broker.
+    - 2.1.4: fix legacy sha512 passwords always being rejected (a 2.1.3 regression).
+- Broker 2.1 behaviour that affects SmartSaw `mosquitto.conf` and `mosq_bridge.conf`:
+    - `password_file` and `acl_file` still work but are deprecated in favour of the `password-file` and `acl-file` plugins; they will be removed in 3.0.
+    - An invalid password or ACL file now makes the broker quit when the configuration is reloaded.
+    - `max_packet_size` now defaults to 2,000,000 bytes.
 
 ## [2.0.23] 2026/12/09 - Max Harris
 ### Changed
