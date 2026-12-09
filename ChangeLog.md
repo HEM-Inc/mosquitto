@@ -19,6 +19,8 @@ For build level release notes see [https://github.com/mtconnect/cppagent/](https
 
 ## [2.0.23] 2026/12/09 - Max Harris
 ### Changed
+- Released from the `release/2.0` branch, alongside 2.1.4 on `main`, so saws pinned to `mosquitto:2.0` get the 2.0-line security fixes.
+- Docker Hub `X.Y` and `latest` tags move only when the release is the highest in that minor or overall (`.github/scripts/release_tags.sh`, the same rule as the adapter). This release publishes `mosquitto:2.0.23` and moves `mosquitto:2.0`; it does not move `latest`, which belongs to the 2.1 line. Before, every tag matching `*.*.*` moved `latest` and its `X.Y` tag, so a pre-release or an out-of-order tag would have replaced the image on every saw.
 - Pinned the base image to `eclipse-mosquitto:2.0.23-openssl` instead of the floating `openssl` tag, so the recorded version matches the built version. Upstream publishes no 2.1.x `openssl` image; the `openssl` tag tracks the 2.0 series.
 - Broker:
     - Fix handling of disconnected sessions for `per_listener_settings true`.
